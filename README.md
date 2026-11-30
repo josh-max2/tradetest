@@ -1,15 +1,12 @@
-# tradetest — Kalshi paper-trading tracker
+# Weather Income dashboard
 
-Live dashboard tracking a longshot-NO maker strategy against the real Kalshi
-order book. **No orders are placed** — phantom resting orders are filled only
-when real buyer volume clears the queue ahead of them, to measure whether the
-edge is actually executable before any real money is deployed.
+https://josh-max2.github.io/tradetest/
 
-- **Dashboard:** https://josh-max2.github.io/tradetest/
-- `index.html` — the **Daily Calendar** (the landing page since 2026-10-10; fetches `data/paper.json`). `live.html` — the live desk terminal (was `index.html`; auto-refreshes every 60s). `calendar.html` — redirect stub to `index.html` for old bookmarks.
-- `data/paper.json` — exported from a local SQLite DB by `publish_dashboard.py`,
-  committed here every few minutes.
+One page (`index.html`). It reads `data/income.json` and calculates everything in the browser: return on capital, swing, Sharpe, rolling figures,
+95% ranges, expected return per 30 days, and two re-allocation plans (most revenue, best Sharpe).
 
-The measurement engine (`paper_tracker.py`, `publish_dashboard.py`) runs locally
-and pushes data updates to this repo. Decision gate at day 14: fill-conditional
-EV ≥ +1¢ and adverse-fill rate ≤ 5%.
+`data/income.json` is written and pushed by `fablefun/kalshi_research/income_dash.py` (scheduled task KalshiIncomeDash, hourly) from each live
+strategy's own settled fills. Nothing here trades.
+
+The pages that were here before 2026-11-30 (calendar, live, monitor, outlook, experiment, rung v2, appendix) are kept in `old/` and are no longer linked;
+their data files stopped updating when the bots moved to the server on 2026-11-15.

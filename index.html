@@ -2,537 +2,338 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f1">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a09">
-<title>Kalshi — Calendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Income</title>
 <style>
-/* [2026-08-17] Desk Terminal identity — matches the rebuilt front page (dark-only, mono). */
-:root{ --surface:#151b23; --page:#0d1117; --ink:#d7dde5; --ink2:#8b95a3; --muted:#8b95a3;
- --grid:#232b36; --border:#232b36; --shadow:0 0 0 rgba(0,0,0,0);
- --s1:#e8b33e; --good:#43c07a; --goodtext:#43c07a; --warn:#e8b33e; --crit:#e2606b; }
+:root{color-scheme:light;--bg:#f4f4f2;--surface:#fcfcfb;--line:#e3e2dd;--text:#0b0b0b;--text2:#52514e;--muted:#807f7a;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--idle:#c9c8c2;--good:#0b7a3b;--bad:#b3261e;--chip:#ecebe7}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111110;--surface:#1a1a19;--line:#30302d;--text:#f0efec;--text2:#c3c2b7;--muted:#8f8e86;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--idle:#4a4a45;--good:#4cc27e;--bad:#f08a80;--chip:#262624}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:13px/1.55 ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace;
- padding:22px 4vw 80px;max-width:880px;margin-inline:auto}
-.pct-tag{position:absolute;top:5px;right:7px;font-size:8.5px;color:var(--ink2);font-weight:700}
-.nav{display:flex;gap:4px;width:max-content;margin:0 0 24px;padding:4px;background:var(--surface);
- border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
-.nav a{padding:7px 16px;border-radius:9px;font:600 13px system-ui;color:var(--muted);text-decoration:none}
-.nav a:hover{color:var(--ink2)} .nav a.active{color:var(--ink);background:color-mix(in srgb,var(--s1) 13%,transparent)}
-.top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px}
-h1{font-size:21px;font-weight:650;margin:0}
-.status{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;animation:pulse 2.2s ease-in-out infinite}
-.dot.stale{background:var(--warn);animation:none}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.sub{color:var(--ink2);font-size:13px;margin:6px 0 22px;max-width:700px}
-#err{display:none;background:var(--surface);border:1px solid var(--crit);border-radius:12px;padding:14px 18px;color:var(--crit);font-size:13px;margin-bottom:16px}
-.pos{color:var(--goodtext)} .neg{color:var(--crit)}
-.note{font-size:11.5px;color:var(--muted);margin-top:16px;line-height:1.6}
-
-/* summary stat cards */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
- padding:14px 16px;border-left:3px solid var(--grid)}
-.stat.good{border-left-color:var(--good)} .stat.bad{border-left-color:var(--crit)} .stat.accent{border-left-color:var(--s1)}
-.stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
-.stat .v{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:5px;letter-spacing:-.02em;line-height:1.05}
-.stat .s{font-size:11px;color:var(--ink2);margin-top:4px}
-
-/* calendar */
-.cal-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
- padding:16px 18px 20px;margin-bottom:18px}
-.cal-title{font-size:15px;font-weight:650;margin:2px 2px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.cal-title .mtot{font-family:ui-monospace,monospace;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.cal-title .mpct{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);font-weight:500}
-.mstat{display:flex;gap:14px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:10.5px;
-  color:var(--muted);margin:0 2px 8px;font-variant-numeric:tabular-nums}
-.mproj{margin:0 2px 14px;padding:7px 10px;border-left:2px solid var(--s1);border-radius:0 5px 5px 0;
-  background:color-mix(in srgb,var(--s1) 8%,transparent);font-family:ui-monospace,monospace;
-  font-size:10.5px;color:var(--ink2);line-height:1.5}
-.mproj b{color:var(--s1);font-weight:700}
-@media(max-width:680px){.mstat{gap:9px;font-size:9.5px}.mproj{font-size:9.5px}}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal-grid.head{margin-bottom:6px}
-.cal-grid.head .wd{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-align:center}
-.cell{min-height:84px;border:1px solid var(--grid);border-radius:10px;padding:6px 8px;
- display:flex;flex-direction:column;gap:1px;position:relative;overflow:hidden}
-.cell.empty{border:0;background:transparent;min-height:0}
-.cell.blank .dnum{opacity:.45}
-.seg{display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin:0 0 16px}
-.seg button{padding:6px 14px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 12.5px system-ui;cursor:pointer}
-.seg button:hover{color:var(--ink2)} .seg button.on{color:var(--ink);background:color-mix(in srgb,var(--s1) 13%,transparent)}
-.seg .lbl{align-self:center;padding:0 6px 0 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
-.cell.today{border:2px solid var(--s1)}
-.cell.open{border:2px dashed var(--s1)}
-.cell.today.open{border:2px solid var(--s1);box-shadow:inset 0 0 0 2px var(--s1)}
-.dnum{font-size:11px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:center}
-.live{color:var(--goodtext);font-size:8.5px;font-weight:800;letter-spacing:.03em}
-.pnl{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:auto;line-height:1.02;white-space:nowrap}
-.pnl.neutral{color:var(--ink2)}
-.roi{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1.28}
-.roi.pos{color:var(--goodtext)} .roi.neg{color:var(--crit)}
-.tot{font-size:10px;font-variant-numeric:tabular-nums;line-height:1.25}
-.tot.pos{color:var(--goodtext)} .tot.neg{color:var(--crit)}
-.roi .sub,.tot .sub{color:var(--muted);font-weight:400}
-.pend{font-size:9px;color:var(--warn);line-height:1.25;margin-top:1px}
-/* [2026-07-12] per-strategy itemization: chip strip on desktop cells, full lines on mobile */
-.chips{display:flex;gap:3px;margin-top:2px}
-.chip{font-size:8px;font-weight:800;letter-spacing:.02em;padding:1px 4px;border-radius:5px;
- border:1px solid var(--grid);color:var(--muted);line-height:1.35}
-.chip.pos{color:var(--goodtext);border-color:color-mix(in srgb,var(--good) 45%,var(--grid))}
-.chip.neg{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 45%,var(--grid))}
-.strat-lines{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-top:2px}
-.strat-lines b{font-weight:700}
-.legend{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-.legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--border)}
-/* mobile agenda list — replaces the 7-col grid on narrow screens where $ values won't fit */
-.dayrow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);
- border-left:3px solid var(--grid);border-radius:12px;padding:11px 14px;box-shadow:var(--shadow)}
-.dayrow.today{border-color:var(--s1);border-left-color:var(--s1)}
-.dayrow .drdate{min-width:52px;line-height:1.15;flex-shrink:0}
-.dayrow .drdate b{font-size:14px;font-weight:650;display:block}
-.dayrow .drdate span{font-size:10.5px;color:var(--muted)}
-.dayrow .drmid{flex:1;font-size:11.5px;color:var(--ink2);line-height:1.4;min-width:0}
-.dayrow .drmid b{font-weight:700}
-.dayrow .dramt{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;flex-shrink:0}
-.dayrow .dramt.neutral{color:var(--ink)}
-.dayrow .live{font-size:9.5px}
-/* [2026-09-26] the month grid FITS the phone width — no sideways scroll (replaces the 09-23
-   568px min-width + overflow-x scroll). Budget at a 360px phone: 360 - 2*12 body - 2*8 card
-   - 2 border = 318 -> 6*3 gaps -> 42px/cell -> ~36px of content. So the cell money drops to a
-   <=5-char form on narrow screens (cellMoney: "+$100", "+1.2k") at 10.5px mono (~6.3px/char
-   = 32px), and columns are minmax(0,1fr) so no cell's min-content can widen the grid.
-   The " day"/" total" suffix words stay dropped; exact values are in the tooltip. */
-@media(max-width:680px){
-  body{padding-inline:12px}
-  .cal-card{padding:12px 8px 14px}
-  .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-  .cell{min-height:56px;padding:3px 3px;border-radius:7px}
-  .pnl{font-size:10.5px;letter-spacing:-.04em}
-  .roi{font-size:8.5px;line-height:1.2;letter-spacing:-.03em;white-space:nowrap}
-  .tot{font-size:8px;line-height:1.2;letter-spacing:-.03em;white-space:nowrap}
-  .dnum{font-size:9.5px}
-  .roi .sub,.tot .sub{display:none}
-  .pct-tag{font-size:7px;top:3px;right:3px}
-  .chips{gap:2px;flex-wrap:wrap}
-  .chip{font-size:7px;padding:0 3px}
-  .pend{font-size:7.5px;white-space:nowrap}
-  .live{font-size:7px}
-}
-
-/* ---- mobile polish (2026-07-08) ---- */
-html{-webkit-text-size-adjust:100%}
-.nav{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.nav::-webkit-scrollbar{display:none}
-.nav a{flex:0 0 auto;white-space:nowrap}
-@media(max-width:680px){.nav a{padding:9px 13px}}
-</style></head>
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.02em}
+.sub{color:var(--text2);font-size:13px;margin-top:4px}
+.stale{color:var(--bad);font-weight:600}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--text2);font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.grid{display:grid;gap:12px}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cards,.two{grid-template-columns:1fr}}
+.grid>*{min-width:0}
+.card{overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tile .k{font-size:12px;color:var(--text2)}
+.tile .v{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .n{font-size:12px;color:var(--muted);margin-top:2px}
+h2{font-size:16px;margin:26px 0 4px;letter-spacing:-.01em}
+.lede{color:var(--text2);font-size:13px;margin:0 0 10px;max-width:86ch}
+.sname{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--text2);white-space:nowrap}
+.pill.win{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.what{color:var(--text2);font-size:12.5px;margin:6px 0 12px;min-height:36px}
+.big{font-size:30px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.bigk{font-size:12px;color:var(--text2);margin-top:2px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin-top:12px;font-size:13px}
+.kv div:nth-child(odd){color:var(--text2)}
+.kv div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:22px}
+.note{font-size:12px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.ct{font-weight:600;font-size:14px}
+.cs{font-size:12px;color:var(--text2);margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text2);margin:2px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:0;border-top:2px solid;display:inline-block}
+.sw.dash{border-top-style:dashed}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.14);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
+th{font-weight:600;color:var(--text2);font-size:12px}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.tblwrap{overflow-x:auto}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;min-width:150px;gap:2px;background:transparent}
+.bar i{display:block;height:100%}
+.inputs{display:flex;flex-wrap:wrap;gap:12px 18px;margin:4px 0 14px;font-size:13px;color:var(--text2);align-items:flex-end}
+.inputs label{display:flex;flex-direction:column;gap:4px}
+.inputs input{font:inherit;width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+.inputs button{font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+details ul{color:var(--text2);font-size:13px;padding-left:18px;max-width:92ch}
+details li{margin:5px 0}
+.err{padding:24px;color:var(--bad)}
+</style>
+</head>
 <body>
-<div class="nav">
- <a href="./live.html">Live</a>
- <a class="active" href="./index.html">Calendar</a>
- <a href="./outlook.html">Outlook</a>
- <a href="./experiment.html">Experiment</a>
-</div>
-<script>document.querySelector('.nav .active')?.scrollIntoView({inline:'center',block:'nearest'})</script>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Weather Income</h1>
+    <div class="sub" id="updated">Loading…</div>
+  </div>
+  <div class="seg" id="period" role="group" aria-label="Period">
+    <button data-p="30">30 days</button><button data-p="60">60 days</button><button data-p="90">90 days</button><button data-p="all">All</button>
+  </div>
+</header>
 
-<div class="top">
- <h1>Daily Calendar</h1>
- <div class="status"><span class="dot" id="dot"></span><span id="statustxt">loading…</span></div>
-</div>
-<p class="sub">For each trading day: the day's <b>income</b>, its <b>% of the whole portfolio</b>, and the running
-<b>cumulative portfolio %</b>. A day is the positions we <b>entered (filled) that day</b>. While any market of a day is still
-open, the cell shows the day's <em>expected</em> income (settled legs plus the open legs marked at the current market price,
-dashed border, "open"); the <em>realized</em> figure takes its place only once every market of that day has settled.
-<span id="scope" class="sub"></span></p>
-<div id="err">Couldn't load data yet — the bot's first publish may still be pending. This page retries automatically.</div>
+<div class="grid tiles" id="tiles"></div>
 
-<div class="seg" id="viewseg" role="group" aria-label="Which books to show">
- <span class="lbl">Books</span>
- <button type="button" data-view="all">All</button>
- <button type="button" data-view="temp">Temperature only</button>
-</div>
-<div class="stats" id="stats"></div>
-<div id="trend"></div>
-<div id="cal"></div>
-<div class="legend" id="legend"></div>
-<p class="note" id="footer"></p>
+<h2>Strategies</h2>
+<p class="lede">Each strategy on its own settled results. Return is profit per 30 days divided by the capital in its sleeve (its starting money plus its own gains). Ranges are 95%.</p>
+<div class="grid cards" id="cards"></div>
 
+<h2>Expected return per 30 days</h2>
+<p class="lede">What each strategy has averaged per 30 days in the chosen period, with the range the average could plausibly lie in. Wide or overlapping ranges mean the ranking is not settled.</p>
+<div class="grid two">
+  <div class="card"><div class="ct">Return on sleeve capital</div><div class="cs">Percent per 30 days, 95% range</div><div class="chart" id="exp_pct"></div></div>
+  <div class="card"><div class="ct">Dollars</div><div class="cs">Per 30 days at today's size, 95% range</div><div class="chart" id="exp_usd"></div></div>
+</div>
+
+<h2>Over time</h2>
+<div class="grid two">
+  <div class="card"><div class="ct">Cumulative return on capital</div><div class="cs">Profit since the start of the period as a percent of sleeve capital</div><div class="legend" id="lg1"></div><div class="chart" id="c_cum"></div></div>
+  <div class="card"><div class="ct">Rolling 30-day return</div><div class="cs">Profit over the trailing 30 days as a percent of sleeve capital</div><div class="legend" id="lg2"></div><div class="chart" id="c_roll"></div></div>
+  <div class="card"><div class="ct">Rolling 30-day Sharpe</div><div class="cs">Trailing 30 days, annualised; noisy by construction</div><div class="legend" id="lg3"></div><div class="chart" id="c_sharpe"></div></div>
+  <div class="card"><div class="ct">Rolling 30-day volatility</div><div class="cs">Daily swing as a percent of sleeve capital, trailing 30 days</div><div class="legend" id="lg4"></div><div class="chart" id="c_vol"></div></div>
+</div>
+
+<h2>If we rebalanced</h2>
+<p class="lede">Recalculated from the chosen period every time the page loads. Each strategy can be run at a multiple of today's size, up to its limit, and needs working capital in proportion. "Most revenue" funds the best profit per dollar first. "Best Sharpe" finds the mix with the steadiest return, then scales it as far as the limits and capital allow.</p>
+<div class="card">
+  <div class="inputs" id="inputs"></div>
+  <div class="tblwrap"><table id="alloc"></table></div>
+  <div class="note" id="allocnote"></div>
+</div>
+<div class="grid two" style="margin-top:12px">
+  <div class="card"><div class="ct">How the strategies move together</div><div class="cs">Correlation of daily profit on days all three have data (1 = together, 0 = unrelated)</div><div class="tblwrap"><table id="corr"></table></div></div>
+  <div class="card"><div class="ct">Profit per dollar of working capital</div><div class="cs">Per 30 days, at today's size. This is the order "Most revenue" funds them in</div><div class="tblwrap"><table id="perdollar"></table></div></div>
+</div>
+
+<details>
+  <summary>How to read this</summary>
+  <ul id="notes"></ul>
+</details>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
-const money = v => v==null ? '—' : (v<0?'-$':'$') + Math.abs(v).toFixed(2);
-const signMoney = v => v==null ? '—' : (v>=0?'+':'') + money(v);
-// [2026-09-23] CELL-ONLY compact form. .pnl is nowrap inside a ~67px cell on mobile, so a
-// four-figure day ("+$1,000.00", 10 chars) would overflow the way "+$100.20" did at 16px.
-// Abbreviate at >=1k; the tooltip and the trend chart still carry the exact value.
-// [2026-09-26] NARROW (phone) form: the grid now fits the screen (~36px of cell content), so
-// cents are dropped and >=1k loses the "$" -- max 5 chars ("+$100", "+1.2k", "+12k").
-const NARROW = () => window.matchMedia('(max-width:680px)').matches;
-const cellMoney = v => {
-  if (v == null) return '—';
-  const a = Math.abs(v), sg = v >= 0 ? '+' : '−';
-  if (NARROW()) {
-    if (a >= 10000) return sg + Math.round(a/1000) + 'k';
-    if (a >= 1000)  return sg + (a/1000).toFixed(1).replace(/\.0$/,'') + 'k';
-    return sg + '$' + Math.round(a);
-  }
-  if (a >= 10000) return sg + '$' + Math.round(a/1000) + 'k';
-  if (a >= 1000)  return sg + '$' + (a/1000).toFixed(1).replace(/\.0$/,'') + 'k';
-  return sg + '$' + a.toFixed(2);
-};
-const pct1 = v => v==null ? '—' : (v>=0?'+':'') + v.toFixed(1) + '%';
-const esc = s => { const d=document.createElement('div'); d.textContent=s==null?'':s; return d.innerHTML; };
-let _INVESTED=null;
-const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const parseISO = s => { const [y,m,d]=s.split('-').map(Number); return {y,m:m-1,d}; };   // local, no TZ shift
-const dLabel = iso => { const p=parseISO(iso); return `${MON[p.m]} ${p.d}`; };
+const COL = {botb:'var(--s1)', hourly:'var(--s2)', gapbuy:'var(--s3)'};
+const $ = s => document.querySelector(s);
+const usd = (v, d=0) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const susd = (v, d=0) => (v > 0 ? '+' : '') + usd(v, d);
+const pct = (v, d=1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
+const num = (v, d=1) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const sd = a => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); };
+const sharpe = a => { const s = sd(a); return s > 0 ? mean(a) / s * Math.sqrt(365) : 0; };
+function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
+// 95% range by resampling whole weeks (7-day blocks), because bad days cluster
+function range(x, stat, reps = 1200, block = 7) {
+  const n = x.length; if (n < 14) return [NaN, NaN];
+  const r = rng(20261130), out = [];
+  for (let k = 0; k < reps; k++) { const y = []; while (y.length < n) { const s = Math.floor(r() * n); for (let j = 0; j < block && y.length < n; j++) y.push(x[(s + j) % n]); } out.push(stat(y)); }
+  out.sort((a, b) => a - b); return [out[Math.floor(.025 * reps)], out[Math.floor(.975 * reps)]];
+}
+function maxDD(x) { let c = 0, pk = 0, dd = 0; for (const v of x) { c += v; pk = Math.max(pk, c); dd = Math.min(dd, c - pk); } return dd; }
+const addDays = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
 
-async function load(){
-  try{
-    const r = await fetch('./data/paper.json?t='+Date.now(), {cache:'no-store'});
-    if(!r.ok) throw new Error(r.status);
-    render(await r.json());
-    document.getElementById('err').style.display='none';
-  }catch(e){
-    document.getElementById('err').style.display='block';
-    document.getElementById('statustxt').textContent='waiting for first publish';
-    document.getElementById('dot').className='dot stale';
-  }
+let DATA = null, P = 'all', SCALE = null, TOTAL = null;
+
+function windowed(s) {
+  let days = s.days; const last = days.length ? days[days.length - 1].d : DATA.today;
+  if (P !== 'all') { const from = addDays(last, -(+P) + 1); days = days.filter(x => x.d >= from); }
+  return days;
+}
+function stats(s) {
+  const days = windowed(s), x = days.map(d => d.pnl), C = s.capital, n = x.length;
+  const per30 = mean(x) * 30, ci = range(x, a => mean(a) * 30), sh = sharpe(x), shci = range(x, sharpe);
+  const act = days.filter(d => d.n > 0);
+  return {s, days, x, n, C, profit: x.reduce((a, b) => a + b, 0), per30, ci, ret30: per30 / C * 100, retci: ci.map(v => v / C * 100), sh, shci,
+          volDay: sd(x), volPct: sd(x) / C * 100, vol30: sd(x) * Math.sqrt(30), dd: maxDD(x), worst: n ? Math.min(...x) : 0, tied: n ? Math.max(...days.map(d => d.tied)) : 0,
+          winPct: act.length ? act.filter(d => d.pnl > 0).length / act.length * 100 : 0, trades: days.reduce((a, d) => a + d.n, 0), perNeed: per30 / s.need};
+}
+function label(s) { return s.name + (s.source === 'backtest' ? ' (backtest)' : ''); }
+
+function render() {
+  const S = DATA.strategies.map(stats);
+  document.querySelectorAll('#period button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === P));
+  // header
+  const age = (Date.now() - new Date(DATA.updated.replace(' ', 'T') + ':00Z')) / 3600000;
+  $('#updated').innerHTML = `Updated ${DATA.updated} UTC from the bots' own settled results` + (age > 4 ? ` · <span class="stale">${Math.round(age)} hours old</span>` : '');
+  // combined
+  const live = S.filter(z => z.s.source === 'live'), dates = [...new Set(live.flatMap(z => z.days.map(d => d.d)))].sort();
+  const comb = dates.map(d => live.reduce((a, z) => a + ((z.days.find(q => q.d === d) || {}).pnl || 0), 0));
+  const capAll = DATA.strategies.reduce((a, s) => a + s.capital, 0), c30 = mean(comb) * 30, cci = range(comb, a => mean(a) * 30);
+  $('#tiles').innerHTML = [
+    ['Capital across the three sleeves', usd(capAll), 'starting money plus each sleeve\'s own gains'],
+    ['Live profit, ' + (P === 'all' ? 'all history' : 'last ' + P + ' days'), `<span class="${cls(comb.reduce((a, b) => a + b, 0))}">${susd(comb.reduce((a, b) => a + b, 0))}</span>`, 'settled, live strategies only'],
+    ['Live pace per 30 days', `<span class="${cls(c30)}">${susd(c30)}</span>`, isNaN(cci[0]) ? 'too little history for a range' : `range ${susd(cci[0])} to ${susd(cci[1])}`],
+    ['Live Sharpe, combined', num(sharpe(comb), 1), 'annualised, from daily profit']
+  ].map(t => `<div class="card tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('');
+  // cards
+  const best = (f) => S.reduce((a, z) => f(z) > f(a) ? z : a, S[0]).s.id;
+  const bRet = best(z => z.ret30), bSh = best(z => z.sh), bUsd = best(z => z.per30);
+  $('#cards').innerHTML = S.map(z => {
+    const s = z.s, b = [];
+    if (s.id === bRet) b.push('Highest return per dollar'); if (s.id === bSh) b.push('Best Sharpe'); if (s.id === bUsd) b.push('Most dollars');
+    return `<div class="card">
+      <div class="sname"><span class="dot" style="background:${COL[s.id]}"></span>${s.name}<span class="pill">${s.source === 'live' ? 'Live results' : 'Backtest, live since ' + s.since.slice(5)}</span></div>
+      <div class="what">${s.what}</div>
+      <div class="big ${cls(z.ret30)}">${pct(z.ret30)}</div><div class="bigk">return on capital per 30 days${isNaN(z.retci[0]) ? '' : ` · range ${pct(z.retci[0])} to ${pct(z.retci[1])}`}</div>
+      <div class="kv">
+        <div>Capital in the sleeve</div><div>${usd(z.C)}</div>
+        <div>Expected per 30 days</div><div>${susd(z.per30)}${isNaN(z.ci[0]) ? '' : ` <span style="color:var(--muted);font-weight:400">(${susd(z.ci[0])} to ${susd(z.ci[1])})</span>`}</div>
+        <div>Profit in the period</div><div class="${cls(z.profit)}">${susd(z.profit)}</div>
+        <div>Sharpe, annualised</div><div>${num(z.sh)}${isNaN(z.shci[0]) ? '' : ` <span style="color:var(--muted);font-weight:400">(${num(z.shci[0])} to ${num(z.shci[1])})</span>`}</div>
+        <div>Daily swing</div><div>${usd(z.volDay)} · ${z.volPct.toFixed(1)}% of capital</div>
+        <div>Deepest fall</div><div>${usd(z.dd)}</div>
+        <div>Worst day</div><div>${usd(z.worst)}</div>
+        <div>Winning days</div><div>${z.winPct.toFixed(0)}%</div>
+        <div>Most tied up in a day</div><div>${usd(z.tied)}</div>
+        <div>Days in the period</div><div>${z.n}</div>
+      </div>
+      <div class="badges">${b.map(t => `<span class="pill win">${t}</span>`).join('')}</div>
+      ${s.source_note ? `<div class="note">${s.source_note}${s.live_purchases !== undefined ? ` Live so far: ${susd(s.realized, 2)} settled, ${usd(s.open_tied, 2)} in open purchases.` : ''}</div>` : `<div class="note">${s.setup}.</div>`}
+    </div>`; }).join('');
+  // expected whiskers
+  whisker('#exp_pct', S.map(z => ({id: z.s.id, name: label(z.s), v: z.ret30, lo: z.retci[0], hi: z.retci[1]})), v => pct(v));
+  whisker('#exp_usd', S.map(z => ({id: z.s.id, name: label(z.s), v: z.per30, lo: z.ci[0], hi: z.ci[1]})), v => susd(v));
+  // time series
+  // trailing 30 days are taken from the full history, then cut to the chosen period, so short periods still show a line
+  const roll = (z, f) => { const all = z.s.days, from = z.days.length ? z.days[0].d : ''; return all.map((d, i) => i >= 29 && d.d >= from ? {d: d.d, v: f(all.slice(i - 29, i + 1).map(q => q.pnl))} : null).filter(Boolean); };
+  const SHORT = {botb: 'Bot B', hourly: 'Hourly', gapbuy: 'Gap-buy'};
+  const mk = f => S.map(z => ({id: z.s.id, name: label(z.s), short: SHORT[z.s.id], dash: z.s.source !== 'live', pts: f(z)}));
+  // charts start where the live history starts, so a long backtest does not dwarf the live lines
+  const t0 = S.filter(z => z.s.source === 'live').map(z => z.days.length ? z.days[0].d : '9').sort()[0] || '';
+  const clip = pts => pts.filter(p => p.d >= t0);
+  let c; lines('#c_cum', '#lg1', mk(z => (c = 0, clip(z.days).map(d => ({d: d.d, v: (c += d.pnl) / z.C * 100})))), v => pct(v));
+  lines('#c_roll', '#lg2', mk(z => clip(roll(z, a => a.reduce((x, y) => x + y, 0) / z.C * 100))), v => pct(v));
+  lines('#c_sharpe', '#lg3', mk(z => clip(roll(z, sharpe))), v => num(v));
+  lines('#c_vol', '#lg4', mk(z => clip(roll(z, a => sd(a) / z.C * 100))), v => v.toFixed(1) + '%');
+  rebalance(S);
+  $('#notes').innerHTML = [
+    'Every figure comes from each strategy\'s own settled fills, counted on the UTC day they settled. Open positions are not counted until they settle.',
+    'Capital in the sleeve is the money first put into the strategy plus its own settled gains or losses. Gains stay in the sleeve that earned them.',
+    'Return on capital is the average daily profit in the period, times 30, divided by the sleeve\'s capital today.',
+    'Sharpe is the average daily profit divided by its day-to-day swing, annualised. Above about 2 is strong; short histories give unreliable values, which is why each has a range.',
+    'Ranges are 95% and come from re-drawing whole weeks of the period 1,200 times. They show how far the average could move by luck alone. They do not cover the market changing.',
+    ...DATA.strategies.map(s => `${s.name}: ${s.source === 'live' ? 'live since ' + s.since + '. ' + s.setup + '.' : s.source_note} Working capital at today\'s size $${s.need}: ${s.need_why}`),
+    'The rebalance table assumes profit and swing scale in proportion to size up to each limit. That is an assumption, not a result: larger orders can fill worse.',
+    'Nothing on this page changes a bot. A rebalance is a decision for the owner.'
+  ].map(t => `<li>${t}</li>`).join('');
 }
 
-// background heat: green for positive ROI, red for negative, scaled to magnitude (8% = full)
-function heatBg(roi){
-  if(roi==null) return 'transparent';
-  const mag=Math.min(1,Math.abs(roi)/8);
-  const c=roi>=0?'var(--good)':'var(--crit)';
-  return `color-mix(in srgb, ${c} ${Math.round(7+mag*21)}%, var(--surface))`;
+function rebalance(S) {
+  if (!SCALE) { SCALE = {}; S.forEach(z => SCALE[z.s.id] = z.s.max_scale); TOTAL = Math.round(DATA.strategies.reduce((a, s) => a + s.capital, 0)); }
+  $('#inputs').innerHTML = `<label>Total capital, $<input id="in_T" type="number" min="0" step="50" value="${TOTAL}"></label>` +
+    S.map(z => `<label>${z.s.name}: most times today's size<input data-id="${z.s.id}" type="number" min="0" step="0.5" value="${SCALE[z.s.id]}"></label>`).join('') + `<button id="reset">Reset</button>`;
+  $('#in_T').onchange = e => { TOTAL = Math.max(0, +e.target.value || 0); rebalance(S); };
+  document.querySelectorAll('#inputs input[data-id]').forEach(i => i.onchange = e => { SCALE[e.target.dataset.id] = Math.max(0, +e.target.value || 0); rebalance(S); });
+  $('#reset').onclick = () => { SCALE = null; rebalance(S); };
+  // common days
+  const sets = S.map(z => new Map(z.days.map(d => [d.d, d.pnl]))); const common = [...sets[0].keys()].filter(d => sets.every(m => m.has(d))).sort();
+  const X = sets.map(m => common.map(d => m.get(d))), K = S.map(z => z.s.need), MX = S.map(z => SCALE[z.s.id]), n = S.length;
+  // average daily profit: each strategy's own full period (the same figure as its card). How they move together: the days all three share.
+  const mu = S.map(z => mean(z.x)), mc = X.map(mean);
+  const cov = X.map((a, i) => X.map((b, j) => common.length > 1 ? a.reduce((t, v, k) => t + (v - mc[i]) * (b[k] - mc[j]), 0) / (common.length - 1) : 0));
+  const pMean = w => w.reduce((a, wi, i) => a + wi * mu[i], 0), pSd = w => Math.sqrt(Math.max(0, w.reduce((a, wi, i) => a + w.reduce((b, wj, j) => b + wi * wj * cov[i][j], 0), 0)));
+  const pSharpe = w => { const v = pSd(w); return v > 0 ? pMean(w) / v * Math.sqrt(365) : 0; };
+  const port = w => common.map((_, t) => w.reduce((a, wi, i) => a + wi * X[i][t], 0));
+  const cap = w => w.reduce((a, wi, i) => a + wi * K[i], 0);
+  const cur = S.map(() => 1);
+  // most revenue: best profit per dollar first
+  const rev = S.map(() => 0); let left = TOTAL;
+  [...S.keys()].filter(i => mu[i] > 0).sort((a, b) => mu[b] / K[b] - mu[a] / K[a]).forEach(i => { const s = Math.min(MX[i], left / K[i]); rev[i] = Math.max(0, s); left -= rev[i] * K[i]; });
+  // best Sharpe: search the mixes, then scale the winner as far as limits and capital allow
+  let bestW = null, bestS = -Infinity; const G = 20;
+  for (let a = 0; a <= G; a++) for (let b = 0; b <= G; b++) for (let c2 = 0; c2 <= G; c2++) {
+    if (a + b + c2 === 0) continue; const w = [a / G * MX[0], b / G * MX[1], c2 / G * MX[2]]; const sh = pSharpe(w);
+    if (sh > bestS + 1e-9) { bestS = sh; bestW = w; }
+  }
+  let shp = bestW || cur.slice();
+  if (bestW) { let f = Infinity; bestW.forEach((wi, i) => { if (wi > 0) f = Math.min(f, MX[i] / wi); }); const c0 = cap(bestW); if (c0 > 0) f = Math.min(f, TOTAL / c0); shp = bestW.map(wi => wi * f); }
+  const rows = [['Today', cur], ['Most revenue', rev], ['Best Sharpe', shp]].map(([name, w]) => {
+    const p = port(w), used = cap(w), per30 = pMean(w) * 30, shift = per30 - mean(p) * 30, ci = range(p, a => mean(a) * 30).map(v => v + shift);   // width from the shared days, centred on the expected figure
+    return {name, w, used, idle: TOTAL - used, per30, ci, vol30: pSd(w) * Math.sqrt(30), sh: pSharpe(w)};
+  });
+  const tot = Math.max(TOTAL, ...rows.map(r => r.used), 1);
+  $('#alloc').innerHTML = `<tr><th>Plan</th>${S.map(z => `<th>${z.s.name}</th>`).join('')}<th>Not used</th><th style="text-align:left">Split</th><th>Expected per 30 days</th><th>95% range</th><th>Swing per 30 days</th><th>Sharpe</th></tr>` +
+    rows.map(r => `<tr><td><b>${r.name}</b></td>${r.w.map((wi, i) => `<td>${usd(wi * K[i])}<div style="color:var(--muted);font-size:11px">${wi.toFixed(2)}× size</div></td>`).join('')}
+      <td class="${r.idle < -0.5 ? 'neg' : ''}">${usd(r.idle)}</td>
+      <td style="text-align:left"><div class="bar" role="img" aria-label="${S.map((z, i) => z.s.name + ' ' + usd(r.w[i] * K[i])).join(', ')}">${r.w.map((wi, i) => wi * K[i] > 0 ? `<i style="width:${wi * K[i] / tot * 100}%;background:${COL[S[i].s.id]}" title="${S[i].s.name} ${usd(wi * K[i])}"></i>` : '').join('')}${r.idle > 0 ? `<i style="width:${r.idle / tot * 100}%;background:var(--idle)" title="Not used ${usd(r.idle)}"></i>` : ''}</div></td>
+      <td class="${cls(r.per30)}"><b>${susd(r.per30)}</b></td><td>${isNaN(r.ci[0]) ? 'n/a' : susd(r.ci[0]) + ' to ' + susd(r.ci[1])}</td><td>${usd(r.vol30)}</td><td>${num(r.sh)}</td></tr>`).join('');
+  const over = rows[0].idle < -0.5;
+  $('#allocnote').innerHTML = `Expected profit uses each strategy's own average for the period (as on its card); swing and how the strategies move together come from the ${common.length} days all three share${common.length < 45 ? ', a short sample, so treat the mixes as indicative' : ''}. Ranges here are approximate. "Today" is every strategy at its present size; money beyond what the strategies need shows as not used.` +
+    (S.some(z => z.s.source === 'backtest') ? ' Gap-buy enters from its backtest, halved for the markets it skips, until it has its own history.' : '') + (over ? ' Total capital is below what today\'s sizes need.' : '') +
+    (() => { const u = S.filter(z => !(z.ci[0] > 0) && !(z.ci[1] < 0)).map(z => z.s.name); return u.length ? ` <b>${u.join(' and ')}: the range for the average spans zero in this period</b>, so a plan that drops or favours ${u.length > 1 ? 'them' : 'it'} is not a reliable conclusion yet.` : ''; })();
+  // correlation
+  const corr = (a, b) => { const ma = mean(a), mb = mean(b), sa = sd(a), sb = sd(b); if (!sa || !sb) return 0; return a.reduce((s, v, i) => s + (v - ma) * (b[i] - mb), 0) / (a.length - 1) / sa / sb; };
+  $('#corr').innerHTML = `<tr><th></th>${S.map(z => `<th>${z.s.name}</th>`).join('')}</tr>` + S.map((z, i) => `<tr><td>${z.s.name}</td>${S.map((q, j) => `<td>${i === j ? '—' : corr(X[i], X[j]).toFixed(2)}</td>`).join('')}</tr>`).join('');
+  const order = [...S.keys()].sort((a, b) => mu[b] / K[b] - mu[a] / K[a]);
+  $('#perdollar').innerHTML = `<tr><th>Strategy</th><th>Working capital</th><th>Per 30 days</th><th>Per $100</th><th>Room to grow</th></tr>` + order.map(i => `<tr><td><span class="dot" style="background:${COL[S[i].s.id]};display:inline-block;margin-right:6px"></span>${S[i].s.name}</td><td>${usd(K[i])}</td><td class="${cls(mu[i])}">${susd(mu[i] * 30)}</td><td class="${cls(mu[i])}">${susd(mu[i] * 30 / K[i] * 100, 2)}</td><td>${MX[i] > 1 ? 'up to ' + MX[i] + '× size' : 'at its limit'}</td></tr>`).join('');
 }
 
-// per-strategy helpers [2026-07-12]: sd = strat_days[iso] = {mir/rung/t12:{pnl,basis,n}};
-// base comes from rec itself (pnl + collat). ROI = pnl / capital that strategy risked.
-const SLBL={base:'base',mir:'mirror',rung:'rung v2',rungslow:'rung slow',t12:'t12',hourly:'hourly temp',nfl:'NFL TD'};
-const BASE_LAST='2026-07-21';   // [2026-07-24] base retired; last settlement Jul 21. Days after = pure sidecar.
-function stratList(rec, sd){
-  const out=[]; let side=0;
-  for(const k of ['mir','rung','rungslow','t12','hourly','nfl']){
-    const s=(sd||{})[k];
-    if(s && s.n>0){ out.push([k, s.pnl, s.basis>0?100*s.pnl/s.basis:null]); side+=s.pnl; }
-  }
-  // [2026-07-24] rec.pnl is the COMBINED daily bucket (base + folded sidecars, publish_live _fold_sidecar).
-  // Base's own share = residual (rec.pnl - itemized sidecars). Only attribute it on/before base's
-  // retirement (BASE_LAST) so post-retirement days don't render a phantom "base" line/chip.
-  if(rec && rec.n>0 && rec.date<=BASE_LAST){
-    const baseP = rec.pnl - side;
-    if(Math.abs(baseP)>0.02) out.unshift(['base', baseP, rec.collat>0?100*baseP/rec.collat:null]);
-  }
-  return out;
+// ---------- charts
+function tipFor(el) { let t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; el.appendChild(t); } return t; }
+function whisker(sel, rows, fmt) {
+  const el = $(sel); el.innerHTML = ''; const W = 520, rh = 46, H = rows.length * rh + 30, m = {l: 8, r: 18, t: 6, b: 24};
+  const vals = rows.flatMap(r => [r.v, r.lo, r.hi]).filter(v => !isNaN(v)).concat([0]);
+  const x = d3.scaleLinear().domain(d3.extent(vals)).nice(5).range([m.l + 205, W - m.r]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(fmt).tickSize(-(H - m.b - m.t))).call(g => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--line)'); g.selectAll('text').attr('fill', 'var(--muted)').attr('font-size', 11); });
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--muted)').attr('stroke-width', 1);
+  const tip = tipFor(el);
+  rows.forEach((r, i) => {
+    const y = m.t + i * rh + rh / 2, g = svg.append('g');
+    g.append('text').attr('x', m.l).attr('y', y - 3).attr('fill', 'var(--text)').attr('font-size', 12.5).attr('font-weight', 600).text(r.name);
+    g.append('text').attr('x', m.l).attr('y', y + 13).attr('fill', 'var(--text2)').attr('font-size', 11.5).text(fmt(r.v) + (isNaN(r.lo) ? '' : `  (${fmt(r.lo)} to ${fmt(r.hi)})`));
+    if (!isNaN(r.lo)) g.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', y).attr('y2', y).attr('stroke', COL[r.id]).attr('stroke-width', 2).attr('stroke-linecap', 'round');
+    g.append('circle').attr('cx', x(r.v)).attr('cy', y).attr('r', 5.5).attr('fill', COL[r.id]).attr('stroke', 'var(--surface)').attr('stroke-width', 2);
+    g.append('rect').attr('x', 0).attr('y', y - rh / 2).attr('width', W).attr('height', rh).attr('fill', 'transparent')
+      .on('mousemove', ev => { const b = el.getBoundingClientRect(); tip.style.display = 'block'; tip.innerHTML = `<b>${r.name}</b><br>${fmt(r.v)} per 30 days` + (isNaN(r.lo) ? '' : `<br>range ${fmt(r.lo)} to ${fmt(r.hi)}`); tip.style.left = Math.min(ev.clientX - b.left + 12, b.width - 190) + 'px'; tip.style.top = (ev.clientY - b.top + 12) + 'px'; })
+      .on('mouseleave', () => tip.style.display = 'none');
+  });
 }
-function chipStrip(list){
-  if(!list.length) return '';
-  return `<div class="chips">`+list.map(([k,p])=>
-    `<span class="chip ${p>0?'pos':(p<0?'neg':'')}">${k==='base'?'B':k==='mir'?'M':k==='rung'?'R':k==='rungslow'?'S':k==='hourly'?'H':k==='nfl'?'N':'T'}</span>`).join('')+`</div>`;
-}
-function stratTip(list){
-  return list.map(([k,p,roi])=>`${SLBL[k]} ${signMoney(p)}${roi==null?'':` (${pct1(roi)} on risked)`}`).join('\n');
-}
-
-function cell(iso, dd, rec, todayISO, today, sd){
-  const items = stratList(rec, sd);
-  if(!rec && items.length===0) return `<div class="cell blank ${iso===todayISO?'today':''}" ${iso===todayISO?'title="'+esc(iso)+' — today, nothing filled yet"':''}><span class="dnum">${dd}</span></div>`;
-  if(!rec){                        // sidecar-only day (base had no book): still show it
-    const p=items.reduce((a,x)=>a+x[1],0);
-    return `<div class="cell" title="${esc(iso+'\n'+stratTip(items))}">
-      <span class="dnum">${dd}</span>
-      <div class="pnl ${p>=0?'pos':'neg'}">${cellMoney(p)}</div>${chipStrip(items)}</div>`;
-  }
-  const isToday = iso===todayISO;                       // the real calendar date (local)
-  const isOpen = rec.pending>0;                          // any market of this day still open
-  // [2026-10-10] ANY open market -> the day's EXPECTED income is the headline (settled legs + open legs at the market mark);
-  // the realized number appears only once every market of the day has settled.
-  if(isOpen){
-    const ex = rec.exp_total!=null ? rec.exp_total : ((rec.pnl||0) + (rec.exp_open||0));
-    const tip = `${iso} — ${rec.pending} open · expected ${signMoney(ex)}\n`
-      + (rec.n>0 ? `settled so far ${signMoney(rec.pnl)} (${rec.n} legs)\n` : `nothing settled yet\n`)
-      + `expected on the open legs ${signMoney(rec.exp_open)} · ${money(rec.open_prem)} if all win`
-      + ((rec.marked||0)<rec.pending ? `\n${rec.pending-(rec.marked||0)} open leg(s) without a market price count as $0` : '')
-      + (items.length ? `\n`+stratTip(items) : '');
-    return `<div class="cell ${isToday?'today':''} open" title="${esc(tip)}">
-      <span class="dnum">${dd}<span class="live">${NARROW()?'●':'● OPEN'}</span></span>
-      <div class="pnl ${ex>=0?'pos':'neg'}">${cellMoney(ex)}</div>
-      <div class="roi">${NARROW()?'exp':'expected · '+rec.pending+' open'}</div>${chipStrip(items)}</div>`;
-  }
-  // [2026-07-24] rec.pnl already folds in every sidecar (publish_live _fold_sidecar) -> it IS the
-  // combined day total. Do NOT re-add the itemized sidecars (was double-counting the sidecar share).
-  const dayTot = rec.pnl;
-  const cls = dayTot>=0 ? 'pos' : 'neg';
-  const dcls = rec.port_pct>=0 ? 'pos' : 'neg';
-  const ccls = rec.cum_pct>=0 ? 'pos' : 'neg';
-  const pend = '';                                       // [2026-10-10] a day here is fully settled by construction
-  const tip = `${iso}\nAll books: ${signMoney(dayTot)}\n`+stratTip(items)
-    +`\n—\nday ${pct1(rec.port_pct)} of portfolio · to date ${pct1(rec.cum_pct)}`
-    +`\n${rec.wins}W/${rec.losses}L · ${rec.contracts} ct · ${money(rec.collat)} at risk`;
-  const _p=(window._PCTS&&window._PCTS.length>=5)?Math.round(100*window._PCTS.filter(v=>v<dayTot).length/window._PCTS.length):null;
-  return `<div class="cell ${isToday?'today':''} ${isOpen?'open':''}" style="background:${heatBg(rec.roi)}" title="${esc(tip)}">
-    <span class="dnum">${dd}</span>${_p==null?'':`<span class="pct-tag">P${_p}</span>`}
-    <div class="pnl ${cls}">${cellMoney(dayTot)}</div>
-    <div class="roi ${dcls}">${pct1(rec.port_pct)}<span class="sub"> day</span></div>
-    <div class="tot ${ccls}">${pct1(rec.cum_pct)}<span class="sub"> total</span></div>
-    ${chipStrip(items)}${pend}</div>`;
+function lines(sel, lgSel, series, fmt) {
+  const el = $(sel); el.innerHTML = ''; series = series.filter(s => s.pts.length > 1);
+  $(lgSel).innerHTML = series.map(s => `<span><i class="sw${s.dash ? ' dash' : ''}" style="border-color:${COL[s.id]}"></i>${s.name}</span>`).join('');
+  if (!series.length) { el.innerHTML = '<div class="cs" style="padding:30px 0">Not enough days in this period yet.</div>'; return; }
+  const W = 560, H = 250, m = {l: 46, r: 70, t: 8, b: 24}, pd = d => new Date(d + 'T00:00:00Z');
+  const all = series.flatMap(s => s.pts), x = d3.scaleUtc().domain(d3.extent(all, p => pd(p.d))).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain(d3.extent(all.map(p => p.v).concat([0]))).nice(5).range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(fmt).tickSize(-(W - m.l - m.r))).call(g => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--line)'); g.selectAll('text').attr('fill', 'var(--muted)').attr('font-size', 11); });
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.utcFormat('%-d %b')).tickSize(0).tickPadding(8)).call(g => { g.select('.domain').remove(); g.selectAll('text').attr('fill', 'var(--muted)').attr('font-size', 11); });
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--muted)').attr('stroke-width', 1);
+  const ln = d3.line().x(p => x(pd(p.d))).y(p => y(p.v));
+  series.forEach(s => svg.append('path').attr('d', ln(s.pts)).attr('fill', 'none').attr('stroke', COL[s.id]).attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('stroke-dasharray', s.dash ? '5 4' : null));
+  // a short name at the end of each line, nudged apart so they never overlap
+  const ends = series.map(s => ({s, y: y(s.pts[s.pts.length - 1].v), x: x(pd(s.pts[s.pts.length - 1].d))})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  ends.forEach(e => svg.append('text').attr('x', e.x + 6).attr('y', e.y + 4).attr('font-size', 11).attr('fill', 'var(--text2)').text(e.s.short));
+  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--muted)').attr('stroke-dasharray', '2 3').style('display', 'none');
+  const dots = series.map(s => svg.append('circle').attr('r', 4).attr('fill', COL[s.id]).attr('stroke', 'var(--surface)').attr('stroke-width', 2).style('display', 'none'));
+  const tip = tipFor(el), dates = [...new Set(all.map(p => p.d))].sort(), maps = series.map(s => new Map(s.pts.map(p => [p.d, p.v])));
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', ev => {
+      const [px] = d3.pointer(ev), t = x.invert(px).toISOString().slice(0, 10); let i = d3.bisectLeft(dates, t); i = Math.max(0, Math.min(dates.length - 1, i)); const d = dates[i];
+      cross.style('display', null).attr('x1', x(pd(d))).attr('x2', x(pd(d)));
+      let h = `<b>${d3.utcFormat('%-d %b %Y')(pd(d))}</b>`;
+      series.forEach((s, k) => { const v = maps[k].get(d); if (v === undefined) { dots[k].style('display', 'none'); return; } dots[k].style('display', null).attr('cx', x(pd(d))).attr('cy', y(v)); h += `<br><i class="sw${s.dash ? ' dash' : ''}" style="border-color:${COL[s.id]};margin-right:6px;vertical-align:middle"></i>${s.name}: <b>${fmt(v)}</b>`; });
+      const b = el.getBoundingClientRect(); tip.innerHTML = h; tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX - b.left + 14, b.width - 230) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 10) + 'px';
+    }).on('mouseleave', () => { cross.style('display', 'none'); dots.forEach(c => c.style('display', 'none')); tip.style.display = 'none'; });
 }
 
-// [2026-09-23 Josh] TREND: one bar per settled day (P&L) with cumulative % overlaid.
-// Sits above the month grids so the shape of the run reads before the day detail.
-function renderTrend(days){
-  const box=document.getElementById('trend'); if(!box) return;
-  // [2026-10-10] open days ride along at their EXPECTED value (lighter bar); settled days at realized
-  const dv=d=>d.pending>0 ? (d.exp_total!=null?d.exp_total:((d.pnl||0)+(d.exp_open||0))) : d.pnl;
-  const S=days.filter(d=>d.pnl!=null||d.pending>0).map(d=>Object.assign({}, d, {pnl: dv(d), isOpen: d.pending>0}));
-  if(S.length<2){ box.innerHTML=''; return; }
-  // [2026-09-26] phones get a narrower viewBox (no 620px min-width scroll); fonts scale with it
-  const nr=NARROW(), W=nr?420:900, H=nr?260:250, M=nr?{t:14,r:44,b:28,l:46}:{t:18,r:58,b:30,l:56},
-    pw=W-M.l-M.r, ph=H-M.t-M.b, lblEvery=nr?Math.max(1,Math.ceil(S.length/5)):3;
-  const lo=Math.min(0,...S.map(d=>d.pnl))*1.15, hi=Math.max(...S.map(d=>d.pnl))*1.12;
-  const y=v=>M.t+ph*(1-(v-lo)/(hi-lo));
-  const cmax=Math.max(...S.map(d=>d.cum_pct||0))*1.08||1, y2=v=>M.t+ph*(1-v/cmax);
-  const step=pw/S.length, bw=Math.min(26,step*0.62);
-  const esc2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let g='',bars='',lbl='';
-  const tick=Math.max(25,Math.round((hi-lo)/5/25)*25);
-  for(let v=Math.ceil(lo/tick)*tick; v<=hi; v+=tick){
-    const z=Math.abs(v)<0.01;
-    g+=`<line x1="${M.l}" x2="${M.l+pw}" y1="${y(v)}" y2="${y(v)}" stroke="${z?'var(--ink2)':'var(--grid)'}" stroke-width="${z?1.3:1}"/>`
-     +`<text x="${M.l-9}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="10" font-family="ui-monospace,monospace">${v<0?'-$'+Math.abs(v):'$'+v}</text>`;}
-  S.forEach((d,i)=>{
-    const cx=M.l+step*i+step/2, y0=y(0), y1=y(d.pnl);
-    const top=Math.min(y0,y1), h=Math.max(Math.abs(y1-y0),1.5);
-    const tip=d.isOpen ? `${d.date}\nexpected ${d.pnl>=0?'+':'-'}$${Math.abs(d.pnl).toFixed(2)} · ${d.pending} open`
-      : `${d.date}\n${d.pnl>=0?'+':'-'}$${Math.abs(d.pnl).toFixed(2)}  (${(d.port_pct??0).toFixed(2)}% of portfolio)\ncumulative ${(d.cum_pct??0).toFixed(2)}%\n${d.wins||0}W / ${d.losses||0}L · ${d.contracts||0} ct`;
-    bars+=`<rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2" fill="var(--${d.pnl>=0?'good':'crit'})"${d.isOpen?' opacity="0.45"':''}><title>${esc2(tip)}</title></rect>`;
-    if(i%lblEvery===0||i===S.length-1) lbl+=`<text x="${cx}" y="${M.t+ph+18}" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="ui-monospace,monospace">${d.date.slice(5)}</text>`;});
-  const cp=S.map((d,i)=>`${M.l+step*i+step/2},${y2(d.cum_pct||0)}`).join(' ');
-  const last=S[S.length-1];
-  box.innerHTML=`<div class="cal-card" style="margin-bottom:14px">
-    <div class="cal-title">Daily return &amp; cumulative <span style="font-weight:400;color:var(--muted);font-size:12px">— bar = that day, line = running total</span></div>
-    <div><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto" role="img"
-      aria-label="Daily profit and loss with cumulative return">
-      ${g}${bars}
-      <polyline points="${cp}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>
-      ${lbl}
-      <text x="${M.l+pw+8}" y="${y2(last.cum_pct||0)+4}" fill="var(--s1)" font-size="12"
-        font-family="ui-monospace,monospace" font-weight="700">${(last.cum_pct??0).toFixed(1)}%</text>
-    </svg></div>
-    <div style="display:flex;gap:18px;margin-top:6px;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);flex-wrap:wrap">
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--good)"></span> gain day</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--crit)"></span> loss day</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--good);opacity:.45"></span> expected (open)</span>
-      <span><span style="display:inline-block;width:16px;height:0;border-top:2px dashed var(--s1);vertical-align:middle"></span> cumulative %</span>
-      <span style="margin-left:auto">hover a bar for the day</span></div></div>`;
-}
-
-function monthCard(y, m, dayMap, todayISO, today, sdMap){
-  const startWd = new Date(y,m,1).getDay();          // 0=Sun
-  const nDays = new Date(y,m+1,0).getDate();
-  let cells='';
-  for(let i=0;i<startWd;i++) cells += `<div class="cell empty"></div>`;
-  for(let dd=1; dd<=nDays; dd++){
-    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
-    cells += cell(iso, dd, dayMap[iso], todayISO, today, (sdMap||{})[iso]);
-  }
-  const head = ['S','M','T','W','T','F','S'].map(x=>`<div class="wd">${x}</div>`).join('');
-  // [2026-09-23 Josh] month stats + a projection while the month is still running.
-  const pre=`${y}-${String(m+1).padStart(2,'0')}-`;
-  // [2026-10-10] a day counts while anything is open; its value is then the EXPECTED income (settled + open at the mark)
-  const dayVal=r=>r.pending>0 ? (r.exp_total!=null?r.exp_total:((r.pnl||0)+(r.exp_open||0))) : r.pnl;
-  const md=Object.keys(dayMap).filter(k=>k.startsWith(pre)).map(k=>dayMap[k]).filter(r=>r.pnl!=null||r.pending>0);
-  let hdr=`<div class="cal-title"><span>${MON[m]} ${y}</span></div>`, stat='', proj='';
-  if(md.length){
-    const tot=md.reduce((a,r)=>a+dayVal(r),0);
-    const od=md.filter(r=>r.pending>0).length;
-    const w=md.reduce((a,r)=>a+(r.wins||0),0), l=md.reduce((a,r)=>a+(r.losses||0),0);
-    const ct=md.reduce((a,r)=>a+(r.contracts||0),0);
-    const avg=tot/md.length;
-    const gd=md.filter(r=>dayVal(r)>0).length, rd=md.filter(r=>dayVal(r)<0).length;
-    const mp=_INVESTED?100*tot/_INVESTED:null;
-    hdr=`<div class="cal-title"><span>${MON[m]} ${y}</span>
-      <span><span class="mtot ${tot>=0?'pos':'neg'}">${signMoney(tot)}</span>
-      ${mp==null?'':`<span class="mpct"> · ${pct1(mp)} of portfolio</span>`}${od?`<span class="mpct"> · incl. expected on ${od} open day${od===1?'':'s'}</span>`:''}</span></div>`;
-    stat=`<div class="mstat"><span>${md.length} day${md.length===1?'':'s'}</span>
-      <span>${gd}↑ / ${rd}↓</span><span>${w}W / ${l}L</span>
-      <span>${ct.toLocaleString()} ct</span><span>avg ${signMoney(avg)}/day</span></div>`;
-    // projection: only while this month is the CURRENT one and days remain
-    const tIso=todayISO||'', inThis=tIso.startsWith(pre);
-    if(inThis){
-      const dnum=parseInt(tIso.slice(8),10);
-      const left=nDays-dnum;
-      if(left>0){
-        const est=tot+left*avg;
-        const first=parseInt(md[0].date.slice(8),10);
-        proj=`<div class="mproj"><b>Projection</b> — ${left} day${left===1?'':'s'} left at the
-          month's ${signMoney(avg)}/day average ⇒ <b>${signMoney(est)}</b> for ${MON[m]}
-          ${_INVESTED?`(${pct1(100*est/_INVESTED)} of portfolio)`:''}.
-          <span style="opacity:.75">Straight-line on ${md.length} day${md.length===1?'':'s'}${first>1?`, from the ${first}${first%10==1&&first!=11?'st':first%10==2&&first!=12?'nd':first%10==3&&first!=13?'rd':'th'}`:''} — a single bust day moves it materially.</span></div>`;
-      }
-    }
-  }
-  return `<div class="cal-card">
-    ${hdr}${stat}${proj}
-    <div class="cal-grid head">${head}</div>
-    <div class="cal-grid">${cells}</div></div>`;
-}
-
-const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-// [2026-10-08] book toggle: "temp" = daily + hourly temperature books only (everything except NFL).
-// The feed carries a per-book breakdown on every day (daily.days[i].books), so the subset is recomputed here, not re-published.
-const EXCLUDE = {all: [], temp: ['nfl']};
-function getView(){ try{ return localStorage.getItem('cal_view')==='temp' ? 'temp' : 'all'; }catch(e){ return 'all'; } }
-function applyView(src){
-  const view = getView(); const drop = EXCLUDE[view];
-  if(!drop.length) return src;
-  const d = JSON.parse(JSON.stringify(src));            // never mutate the loaded data
-  const daily = d.daily || {}; const inv = daily.invested || null;
-  const days = []; let cum = 0;
-  for(const x of (daily.days||[])){
-    const b = x.books || {};
-    for(const k of drop){
-      const s = b[k]; if(!s) continue;
-      x.pnl = x.pnl==null ? null : x.pnl - s.pnl; x.collat -= s.collat; x.n -= s.n; x.contracts -= s.ct;
-      x.wins -= s.w; x.losses -= s.l; x.pending -= s.open; x.open_prem -= s.open_prem; x.exp_open = (x.exp_open||0) - (s.exp_open||0); delete b[k];
-    }
-    if(x.n<=0 && x.pending<=0) continue;                 // the day had only excluded books
-    const settled = x.n>0;
-    x.pnl = settled ? +x.pnl.toFixed(2) : null;
-    x.exp_open = +(x.exp_open||0).toFixed(2); x.exp_total = +((x.pnl||0) + x.exp_open).toFixed(2); x.all_settled = x.pending<=0;
-    x.roi = (settled && x.collat>0) ? +(100*x.pnl/x.collat).toFixed(2) : null;
-    x.port_pct = (settled && inv) ? +(100*x.pnl/inv).toFixed(2) : null;
-    if(settled) cum += x.pnl;
-    x.cum_pct = (settled && inv) ? +(100*cum/inv).toFixed(2) : null;
-    x.status = settled ? (x.pending>0 ? 'partial' : 'settled') : 'open';
-    days.push(x);
-  }
-  const sd = days.filter(x=>x.n>0);
-  const best = sd.length ? sd.reduce((a,x)=>x.pnl>a.pnl?x:a) : null, worst = sd.length ? sd.reduce((a,x)=>x.pnl<a.pnl?x:a) : null;
-  const eo = days.reduce((a,x)=>a+(x.exp_open||0),0), od = days.filter(x=>x.pending>0);
-  Object.assign(daily, {days, cum_realized:+cum.toFixed(2), cum_pct: inv? +(100*cum/inv).toFixed(2):null, settled_days: sd.length,
-    cum_expected:+(cum+eo).toFixed(2), exp_open_total:+eo.toFixed(2), open_days: od.length, open_positions: od.reduce((a,x)=>a+x.pending,0),
-    open_prem_total:+od.reduce((a,x)=>a+(x.open_prem||0),0).toFixed(2),
-    green_days: sd.filter(x=>x.pnl>0).length, red_days: sd.filter(x=>x.pnl<0).length,
-    avg_roi: sd.length ? +(sd.reduce((a,x)=>a+(x.roi||0),0)/sd.length).toFixed(2) : null,
-    best: best?{date:best.date,pnl:best.pnl,roi:best.roi}:null, worst: worst?{date:worst.date,pnl:worst.pnl,roi:worst.roi}:null});
-  for(const iso in (d.strat_days||{})){ for(const k of drop) delete d.strat_days[iso][k]; if(!Object.keys(d.strat_days[iso]).length) delete d.strat_days[iso]; }
-  return d;
-}
-document.querySelectorAll('#viewseg button').forEach(b=>b.addEventListener('click',()=>{
-  try{ localStorage.setItem('cal_view', b.dataset.view); }catch(e){}
-  if(window._DATA) render(window._DATA);
-}));
-
-function render(src){
-  window._DATA = src;
-  const d = applyView(src);
-  const view = getView();
-  document.querySelectorAll('#viewseg button').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
-  const daily = d.daily || {};
-  const _cs = daily.chart_start;
-  const _sc = document.getElementById('scope');
-  if (_sc) _sc.innerHTML = _cs
-    ? `<br><b>Window:</b> this page starts ${_cs} — the first day the live sleeve (rung v2b) ran on its own. `
-      + `The retired contiguous-ladder config was shut down 2026-09-03; its history is kept in the trade DBs, `
-      + `not shown here.`
-    : '';
-  const days = daily.days || [];
-  const today = daily.today || {};
-  // [2026-10-08] "today" is the real local date; daily.today.date is the newest day with an OPEN book (shown dashed)
-  const _now = new Date();
-  const todayISO = _now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0');
-  const sd = d.strat_days || {};          // [2026-07-12] sidecar day series
-
-  // status dot
-  const ageMin = d.generated_epoch ? Math.max(0,(Date.now()/1000-d.generated_epoch)/60) : 999;
-  const dot=document.getElementById('dot'), stt=document.getElementById('statustxt');
-  if(ageMin>20){ dot.className='dot stale'; stt.textContent=`last update ${Math.round(ageMin)} min ago`; }
-  else { dot.className='dot'; stt.textContent=`live · updated ${Math.round(ageMin)} min ago`; }
-
-  // summary stat cards
-  const cum=daily.cum_realized, best=daily.best, worst=daily.worst;
-  // [2026-10-10] headline = expected total (realized on settled legs + expected on open legs); realized shown underneath
-  const cex = daily.cum_expected!=null ? daily.cum_expected : cum, opn = daily.open_positions||0;
-  const stats=[
-    {l: opn ? 'Expected total' : 'Cumulative return', v:signMoney(cex),
-     s: opn ? `realized ${signMoney(cum)} on ${daily.settled_days||0} day${daily.settled_days===1?'':'s'} + ${signMoney(daily.exp_open_total)} expected on ${opn} open`
-            : `${pct1(daily.cum_pct)} of portfolio · ${daily.settled_days||0} day${daily.settled_days===1?'':'s'} · all settled`,
-     cls:(cex==null?'':cex>=0?'good':'bad'), vcls:(cex==null?'':cex>=0?'pos':'neg')},
-    {l:'Avg daily ROI', v:pct1(daily.avg_roi), s:'per elapsed day', cls:'accent',
-     vcls:(daily.avg_roi==null?'':daily.avg_roi>=0?'pos':'neg')},
-    {l:'Green / red days', v:`${daily.green_days||0} / ${daily.red_days||0}`, s:'winning / losing days', cls:''},
-    {l:'Best day', v:best?signMoney(best.pnl):'—', s:best?`${dLabel(best.date)} · ${pct1(best.roi)}`:'—',
-     cls:(best&&best.pnl>=0?'good':best?'bad':''), vcls:(best&&best.pnl>=0?'pos':best?'neg':'')},
-    {l:'Worst day', v:worst?signMoney(worst.pnl):'—', s:worst?`${dLabel(worst.date)} · ${pct1(worst.roi)}`:'—',
-     cls:(worst&&worst.pnl>=0?'good':worst?'bad':''), vcls:(worst&&worst.pnl>=0?'pos':worst?'neg':'')},
-    {l:'Open legs (expected)', v:signMoney(daily.exp_open_total!=null?daily.exp_open_total:today.exp_pnl), s:`${opn} open across ${daily.open_days||0} day${daily.open_days===1?'':'s'} · ${money(daily.open_prem_total!=null?daily.open_prem_total:today.premium)} if all win`, cls:'accent', vcls:'neutral'},
-  ];
-  // [2026-08-17] one live strategy card + retired strategies merged into a single net line
-  let rp=0,rb=0,rn=0, hp=0,hb=0,hn=0, np=0,nb=0,nn=0, xp=0,xn=0;
-  for(const iso in sd){
-    for(const k in sd[iso]){
-      const s=sd[iso][k];
-      if(k==='rung'){rp+=s.pnl;rb+=s.basis;rn++;}
-      else if(k==='hourly'){hp+=s.pnl;hb+=s.basis;hn++;}
-      else if(k==='nfl'){np+=s.pnl;nb+=s.basis;nn++;}
-      else{xp+=s.pnl;xn++;}
-    }
-  }
-  stats.push({l:'Rung v2 · cumulative', v:signMoney(rn?rp:null),
-    s:rn?`${pct1(rb>0?100*rp/rb:null)} on ${money(rb)} risked · ${rn} day${rn===1?'':'s'}`:'no settled days yet',
-    cls:rn?(rp>=0?'good':'bad'):'', vcls:rn?(rp>=0?'pos':'neg'):''});
-  if(hn) stats.push({l:'Hourly temp · cumulative', v:signMoney(hp),
-    s:`${pct1(hb>0?100*hp/hb:null)} on ${money(hb)} risked · ${hn} day${hn===1?'':'s'}`, cls:hp>=0?'good':'bad', vcls:hp>=0?'pos':'neg'});
-  if(nn) stats.push({l:'NFL TD · net', v:signMoney(np),
-    s:`${pct1(nb>0?100*np/nb:null)} on ${money(nb)} risked · ${nn} day${nn===1?'':'s'} · bot disabled 10-07`, cls:np>=0?'good':'bad', vcls:np>=0?'pos':'neg'});
-  if(xn) stats.push({l:'Retired strategies · net', v:signMoney(xp),
-    s:`${xn} strategy-days across the retired sleeves`, cls:xp>=0?'good':'bad', vcls:xp>=0?'pos':'neg'});
-  document.getElementById('stats').innerHTML = stats.map(c=>
-    `<div class="stat ${c.cls||''}"><div class="l">${c.l}</div>
-     <div class="v ${c.vcls||''}">${c.v}</div><div class="s">${esc(c.s)}</div></div>`).join('');
-
-  _INVESTED = daily.invested || null;   // [2026-09-23] month header % of portfolio
-  renderTrend(days);          // [2026-09-23] trend first, month grid below
-
-  // calendar month grids (every month spanned by data, newest first)
-  const cal=document.getElementById('cal');
-  if(!days.length){ cal.innerHTML='<div class="cal-card"><div class="note" style="text-align:center;padding:24px 0">No settled days yet — the calendar fills in as books settle each morning.</div></div>'; }
-  else {
-    const dayMap={}; days.forEach(x=>dayMap[x.date]=x);
-    // [2026-08-17] day-percentile tags: every settled day ranked against all settled days
-    window._PCTS = days.filter(x=>x.n>0&&x.pnl!=null).map(x=>x.pnl).sort((a,b)=>a-b);
-    // [2026-09-23] strat_days is NOT filtered by CHART_START, so concat'ing it raw dragged the
-    // month range back to July and rendered empty Jul/Aug cards below September. Clamp the
-    // sidecar dates to the first day the calendar actually shows.
-    const _lo = days.length ? days[0].date : '9999-99-99';
-    const sorted=days.map(x=>x.date).concat(Object.keys(sd).filter(k=>k>=_lo)).sort();
-    const a=parseISO(sorted[0]), b=parseISO(sorted[sorted.length-1]);
-    const months=[]; let y=a.y, m=a.m;
-    while(y<b.y || (y===b.y && m<=b.m)){ months.push([y,m]); m++; if(m>11){m=0;y++;} }
-    months.reverse();
-    cal.innerHTML = months.map(([yy,mm])=>monthCard(yy,mm,dayMap,todayISO,today,sd)).join('');
-  }
-
-  document.getElementById('legend').innerHTML =
-    `<span><span class="sw" style="background:${heatBg(6)}"></span>green day (profit)</span>`
-    + `<span><span class="sw" style="background:${heatBg(-6)}"></span>red day (loss)</span>`
-    + `<span><span class="sw" style="border:2px solid var(--s1)"></span>today</span>`
-    + `<span><span class="sw" style="border:2px dashed var(--s1)"></span>entries still settling (open book)</span>`;
-  const startBal = (d.account && d.account.start) || 0;
-  const deposits = (daily.invested!=null && startBal) ? daily.invested - startBal : null;
-  document.getElementById('footer').innerHTML =
-    `Each cell: <b>all-books return</b> (top), that day's <b>% of the whole portfolio</b> (day) and the running <b>cumulative portfolio %</b> (total). `
-    + `The B/M/R/S/T chips mark which strategies settled that day (green = that book won; base/mirror/rung x/T12 are retired, so recent days are Rung v2 (R) + Rung Slow (S)); hover any cell for the per-strategy breakdown — P&amp;L and <b>return on the capital that strategy risked</b>. On mobile, each day row shows the itemization inline. `
-    + `Portfolio % is vs total invested capital (${money(daily.invested)}${deposits!=null?` = ${money(startBal)} start + ${money(deposits)} deposits`:''}), so deposits count as capital, not gains. `
-    + `<b>ROI</b> (return ÷ collateral at risk) and win/loss are in each day's hover tooltip. `
-    + `Days bucket by the day we <b>filled (bought)</b> the position, in local time — a market's return always lands on the day we entered it, never the next-morning settlement; "N pending" marks that day's entries not yet settled. Data ${esc(d.generated||'?')} UTC.`;
-}
-
-load(); setInterval(load, 60000);
+document.querySelectorAll('#period button').forEach(b => b.onclick = () => { P = b.dataset.p; render(); });
+fetch('data/income.json?' + Date.now()).then(r => r.json()).then(d => { DATA = d; render(); }).catch(e => { document.querySelector('.wrap').innerHTML = '<div class="err">Could not load the data file: ' + e + '</div>'; });
 </script>
 </body>
 </html>
