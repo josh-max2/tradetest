@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-02T12:00:01.596548+00:00",
- "asof": "2026-12-01",
+ "generated": "2026-12-02T18:00:01.628087+00:00",
+ "asof": "2026-12-02",
  "window_days": 30,
  "warn": 22.0,
  "kill": 25.0,
@@ -11,13 +11,13 @@
   "45": 38.9
  },
  "overall": {
-  "events": 69,
+  "events": 68,
   "days": 27,
-  "busts": 4,
-  "rate": 5.797101449275362,
-  "ct": 3389.0,
-  "pnl_c": 53895.0,
-  "c_per_ct": 15.902921215697846,
+  "busts": 5,
+  "rate": 7.352941176470588,
+  "ct": 3009.0,
+  "pnl_c": 36520.0,
+  "c_per_ct": 12.136922565636423,
   "status": "OK",
   "flags": [
    "N=27 independent days (<30) \u2014 estimate is noisy"
@@ -25,30 +25,30 @@
  },
  "by_series": {
   "KXHIGH": {
-   "events": 20,
-   "days": 15,
+   "events": 19,
+   "days": 14,
    "busts": 0,
    "rate": 0.0,
-   "ct": 1743.0,
-   "pnl_c": 58460.0,
-   "c_per_ct": 33.53987378083764,
+   "ct": 1338.0,
+   "pnl_c": 43335.0,
+   "c_per_ct": 32.38789237668161,
    "status": "OK",
    "flags": [
-    "N=15 independent days (<30) \u2014 estimate is noisy"
+    "N=14 independent days (<30) \u2014 estimate is noisy"
    ]
   },
   "KXLOWT": {
    "events": 49,
    "days": 25,
-   "busts": 4,
-   "rate": 8.16326530612245,
-   "ct": 1646.0,
-   "pnl_c": -4565.0,
-   "c_per_ct": -2.773390036452005,
+   "busts": 5,
+   "rate": 10.204081632653061,
+   "ct": 1671.0,
+   "pnl_c": -6815.0,
+   "c_per_ct": -4.078396169958109,
    "status": "KILL",
    "flags": [
     "N=25 independent days (<30) \u2014 estimate is noisy",
-    "PnL backstop: -2.77c/ct < 2.0c floor"
+    "PnL backstop: -4.08c/ct < 2.0c floor"
    ]
   }
  },
@@ -56,53 +56,54 @@
   "30": {
    "events": 29,
    "days": 18,
-   "busts": 2,
-   "rate": 6.896551724137931,
-   "ct": 1596.0,
-   "pnl_c": 27880.0,
-   "c_per_ct": 17.468671679197996,
+   "busts": 3,
+   "rate": 10.344827586206897,
+   "ct": 1521.0,
+   "pnl_c": 23130.0,
+   "c_per_ct": 15.207100591715976,
    "adj_breakeven": 27.7,
-   "margin_pp": 20.8,
+   "margin_pp": 17.4,
    "status": "OK"
   },
   "35": {
-   "events": 9,
-   "days": 7,
+   "events": 8,
+   "days": 6,
    "busts": 2,
-   "rate": 22.22222222222222,
-   "ct": 755.0,
-   "pnl_c": 9825.0,
-   "c_per_ct": 13.013245033112582,
+   "rate": 25.0,
+   "ct": 655.0,
+   "pnl_c": 6325.0,
+   "c_per_ct": 9.65648854961832,
    "adj_breakeven": 29.1,
-   "margin_pp": 6.9,
+   "margin_pp": 4.1,
    "status": "OK"
   },
   "40": {
-   "events": 5,
-   "days": 5,
+   "events": 4,
+   "days": 4,
    "busts": 1,
-   "rate": 20.0,
-   "ct": 416.0,
-   "pnl_c": 6640.0,
-   "c_per_ct": 15.961538461538462,
+   "rate": 25.0,
+   "ct": 316.0,
+   "pnl_c": 2640.0,
+   "c_per_ct": 8.354430379746836,
    "adj_breakeven": 37.5,
-   "margin_pp": 17.5,
+   "margin_pp": 12.5,
    "status": "OK"
   },
   "45": {
-   "events": 3,
-   "days": 3,
+   "events": 2,
+   "days": 2,
    "busts": 1,
-   "rate": 33.333333333333336,
-   "ct": 300.0,
-   "pnl_c": 3500.0,
-   "c_per_ct": 11.666666666666666,
+   "rate": 50.0,
+   "ct": 200.0,
+   "pnl_c": -1000.0,
+   "c_per_ct": -5.0,
    "adj_breakeven": 38.9,
-   "margin_pp": 5.6,
-   "status": "OK"
+   "margin_pp": -11.1,
+   "status": "UNDERWATER"
   }
  },
  "alarms": [
-  "KXLOWT KILL at 8.2%"
+  "KXLOWT KILL at 10.2%",
+  "rung 45c UNDERWATER (margin -11.1pp)"
  ]
 }
