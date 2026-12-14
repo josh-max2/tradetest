@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-14T12:00:01.760061+00:00",
- "asof": "2026-12-13",
+ "generated": "2026-12-14T18:00:10.444289+00:00",
+ "asof": "2026-12-14",
  "window_days": 30,
  "warn": 22.0,
  "kill": 25.0,
@@ -11,13 +11,13 @@
   "45": 38.9
  },
  "overall": {
-  "events": 51,
+  "events": 50,
   "days": 25,
-  "busts": 5,
-  "rate": 9.803921568627452,
-  "ct": 2340.0,
-  "pnl_c": 30280.0,
-  "c_per_ct": 12.94017094017094,
+  "busts": 6,
+  "rate": 12.0,
+  "ct": 2320.0,
+  "pnl_c": 26690.0,
+  "c_per_ct": 11.504310344827585,
   "status": "OK",
   "flags": [
    "N=25 independent days (<30) \u2014 estimate is noisy"
@@ -25,44 +25,44 @@
  },
  "by_series": {
   "KXHIGH": {
-   "events": 14,
-   "days": 11,
+   "events": 13,
+   "days": 10,
    "busts": 0,
    "rate": 0.0,
-   "ct": 1320.0,
-   "pnl_c": 44535.0,
-   "c_per_ct": 33.73863636363637,
+   "ct": 1255.0,
+   "pnl_c": 42610.0,
+   "c_per_ct": 33.95219123505976,
    "status": "OK",
    "flags": [
-    "N=11 independent days (<30) \u2014 estimate is noisy"
+    "N=10 independent days (<30) \u2014 estimate is noisy"
    ]
   },
   "KXLOWT": {
    "events": 37,
    "days": 20,
-   "busts": 5,
-   "rate": 13.513513513513514,
-   "ct": 1020.0,
-   "pnl_c": -14255.0,
-   "c_per_ct": -13.97549019607843,
+   "busts": 6,
+   "rate": 16.216216216216218,
+   "ct": 1065.0,
+   "pnl_c": -15920.0,
+   "c_per_ct": -14.948356807511738,
    "status": "KILL",
    "flags": [
     "N=20 independent days (<30) \u2014 estimate is noisy",
-    "PnL backstop: -13.98c/ct < 2.0c floor"
+    "PnL backstop: -14.95c/ct < 2.0c floor"
    ]
   }
  },
  "by_rung": {
   "30": {
-   "events": 23,
+   "events": 24,
    "days": 17,
-   "busts": 3,
-   "rate": 13.043478260869565,
-   "ct": 1089.0,
-   "pnl_c": 17670.0,
-   "c_per_ct": 16.225895316804408,
+   "busts": 4,
+   "rate": 16.666666666666668,
+   "ct": 1071.0,
+   "pnl_c": 14630.0,
+   "c_per_ct": 13.660130718954248,
    "adj_breakeven": 27.7,
-   "margin_pp": 14.7,
+   "margin_pp": 11.0,
    "status": "OK"
   },
   "35": {
@@ -103,7 +103,7 @@
   }
  },
  "alarms": [
-  "KXLOWT KILL at 13.5%",
+  "KXLOWT KILL at 16.2%",
   "rung 45c UNDERWATER (margin -11.1pp)"
  ]
 }
