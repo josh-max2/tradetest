@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-16T12:00:01.892900+00:00",
- "asof": "2026-12-15",
+ "generated": "2026-12-16T18:00:01.911309+00:00",
+ "asof": "2026-12-16",
  "window_days": 30,
  "warn": 22.0,
  "kill": 25.0,
@@ -11,13 +11,13 @@
   "45": 38.9
  },
  "overall": {
-  "events": 47,
+  "events": 48,
   "days": 25,
-  "busts": 5,
-  "rate": 10.638297872340425,
-  "ct": 1867.0,
-  "pnl_c": 50675.0,
-  "c_per_ct": 27.14247455811462,
+  "busts": 6,
+  "rate": 12.5,
+  "ct": 2415.0,
+  "pnl_c": 29805.0,
+  "c_per_ct": 12.341614906832298,
   "status": "OK",
   "flags": [
    "N=25 independent days (<30) \u2014 estimate is noisy"
@@ -25,13 +25,13 @@
  },
  "by_series": {
   "KXHIGH": {
-   "events": 11,
+   "events": 12,
    "days": 9,
-   "busts": 0,
-   "rate": 0.0,
-   "ct": 1159.0,
-   "pnl_c": 39780.0,
-   "c_per_ct": 34.322691975841245,
+   "busts": 1,
+   "rate": 8.333333333333334,
+   "ct": 1707.0,
+   "pnl_c": 18910.0,
+   "c_per_ct": 11.07791446983011,
    "status": "OK",
    "flags": [
     "N=9 independent days (<30) \u2014 estimate is noisy"
@@ -53,53 +53,55 @@
  },
  "by_rung": {
   "30": {
-   "events": 22,
-   "days": 17,
-   "busts": 3,
-   "rate": 13.636363636363637,
-   "ct": 933.0,
-   "pnl_c": 20490.0,
-   "c_per_ct": 21.961414790996784,
+   "events": 24,
+   "days": 18,
+   "busts": 4,
+   "rate": 16.666666666666668,
+   "ct": 1133.0,
+   "pnl_c": 16490.0,
+   "c_per_ct": 14.554280670785525,
    "adj_breakeven": 27.7,
-   "margin_pp": 14.1,
+   "margin_pp": 11.0,
    "status": "OK"
   },
   "35": {
-   "events": 4,
-   "days": 4,
-   "busts": 0,
-   "rate": 0.0,
-   "ct": 387.0,
-   "pnl_c": 13545.0,
-   "c_per_ct": 35.0,
+   "events": 6,
+   "days": 5,
+   "busts": 1,
+   "rate": 16.666666666666668,
+   "ct": 530.0,
+   "pnl_c": 8550.0,
+   "c_per_ct": 16.132075471698112,
    "adj_breakeven": 29.1,
-   "margin_pp": 29.1,
+   "margin_pp": 12.4,
    "status": "OK"
   },
   "40": {
-   "events": 3,
-   "days": 3,
-   "busts": 0,
-   "rate": 0.0,
-   "ct": 231.0,
-   "pnl_c": 9240.0,
-   "c_per_ct": 40.0,
+   "events": 4,
+   "days": 4,
+   "busts": 1,
+   "rate": 25.0,
+   "ct": 331.0,
+   "pnl_c": 3240.0,
+   "c_per_ct": 9.788519637462235,
    "adj_breakeven": 37.5,
-   "margin_pp": 37.5,
+   "margin_pp": 12.5,
    "status": "OK"
   },
   "45": {
-   "events": 1,
-   "days": 1,
-   "busts": 0,
-   "rate": 0.0,
-   "ct": 100.0,
-   "pnl_c": 4500.0,
-   "c_per_ct": 45.0,
+   "events": 2,
+   "days": 2,
+   "busts": 1,
+   "rate": 50.0,
+   "ct": 200.0,
+   "pnl_c": -1000.0,
+   "c_per_ct": -5.0,
    "adj_breakeven": 38.9,
-   "margin_pp": 38.9,
-   "status": "OK"
+   "margin_pp": -11.1,
+   "status": "UNDERWATER"
   }
  },
- "alarms": []
+ "alarms": [
+  "rung 45c UNDERWATER (margin -11.1pp)"
+ ]
 }
